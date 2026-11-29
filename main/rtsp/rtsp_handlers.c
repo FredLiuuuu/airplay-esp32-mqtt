@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "rtsp_handlers.h"
+#include "rtsp_body_summary.h"
 
 #include <arpa/inet.h>
 #include <errno.h>
@@ -408,6 +409,9 @@ static void handle_setrateanchortime(int socket, rtsp_conn_t *conn,
 static void handle_setpeers(int socket, rtsp_conn_t *conn,
                             const rtsp_request_t *req, const uint8_t *raw,
                             size_t raw_len);
+static void handle_loudnessnormalization(int socket, rtsp_conn_t *conn,
+                                         const rtsp_request_t *req,
+                                         const uint8_t *raw, size_t raw_len);
 
 // Dispatch table
 static const rtsp_method_handler_t method_handlers[] = {
@@ -426,6 +430,7 @@ static const rtsp_method_handler_t method_handlers[] = {
     {"SETRATEANCHORTIME", handle_setrateanchortime},
     {"SETPEERS", handle_setpeers},
     {"SETPEERSX", handle_setpeers},
+    {"LOUDNESSNORMALIZATION", handle_loudnessnormalization},
     {NULL, NULL}};
 
 // Parse a named header value from raw RTSP request data (case-insensitive).
@@ -2188,5 +2193,21 @@ static void handle_setpeers(int socket, rtsp_conn_t *conn,
   // invalidate the anchor and break playback.
   ESP_LOGI(TAG, "SETPEERS: PTP peers changed, clock will re-lock");
 
+  rtsp_send_ok(socket, conn, req->cseq);
+}
+
+// Recent iOS senders send LOUDNESSNORMALIZATION right after each buffered
+// stream SETUP: a binary plist with one key, loudnessNormalizationEnabled.
+// The receiver does no loudness processing of its own, so accept it with
+// 200 OK instead of 501 and log what was sent.
+static void handle_loudnessnormalization(int socket, rtsp_conn_t *conn,
+                                         const rtsp_request_t *req,
+                                         const uint8_t *raw, size_t raw_len) {
+  (void)raw;
+  (void)raw_len;
+  char summary[160];
+  rtsp_body_summary(req->body, req->body_len, summary, sizeof(summary));
+  ESP_LOGI(TAG, "LOUDNESSNORMALIZATION: type=%s %s",
+           req->content_type[0] ? req->content_type : "-", summary);
   rtsp_send_ok(socket, conn, req->cseq);
 }

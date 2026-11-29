@@ -22,6 +22,7 @@ set( SRC_FILES
     "rtsp/rtsp_conn.c"
     "rtsp/rtsp_message.c"
     "rtsp/rtsp_handlers.c"
+    "rtsp/rtsp_body_summary.c"
     "rtsp/rtsp_fairplay.c"
     "rtsp/rtsp_crypto.c"
     "rtsp/rtsp_rsa.c"
